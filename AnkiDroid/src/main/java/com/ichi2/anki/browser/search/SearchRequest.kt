@@ -18,6 +18,30 @@ data class SearchRequest(
     val query: String,
     val filters: SearchFilters = SearchFilters.EMPTY,
 ) {
+    /** Use Unicode-aware matching for ordinary Cyrillic text without rewriting Anki search syntax. */
+    fun withCaseInsensitiveCyrillic(): SearchRequest {
+        if (!query.any { it in '\u0400'..'\u052f' }) return this
+        if (query.any { it in ":*?_\"()\\" } ||
+            query.split(Regex("\\s+")).any { it.startsWith('-') || it.equals("and", true) || it.equals("or", true) }
+        ) {
+            return this
+        }
+        val terms = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val regexSpecial = "\\.^$|?*+()[]{}"
+        val rewritten =
+            terms.joinToString(" ") { term ->
+                val escaped =
+                    buildString {
+                        term.forEach { character ->
+                            if (character in regexSpecial) append('\\')
+                            append(character)
+                        }
+                    }
+                "\"re:$escaped\""
+            }
+        return copy(query = rewritten)
+    }
+
     /**
      * Syntactic sugar for using [copy], to modify [filters]
      *

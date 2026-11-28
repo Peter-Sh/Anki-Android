@@ -122,6 +122,15 @@ import kotlin.test.assertTrue
 
 class CardBrowserViewModelTest : JvmCardBrowserViewModelTestBase() {
     @Test
+    fun `ordinary search matches Cyrillic answer regardless of case`() =
+        runViewModelTest {
+            addBasicNote("front", "Привет")
+            setQuery("привет").join()
+            searchJob?.join()
+            assertEquals(1, cards.size)
+        }
+
+    @Test
     fun `delete search history - Issue 14989`() =
         runViewModelTest {
             saveSearch("hello", "aa").also { result ->

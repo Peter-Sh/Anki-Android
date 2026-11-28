@@ -20,6 +20,13 @@ import kotlin.test.assertFailsWith
 /** Tests for [SearchRequest] */
 class SearchRequestTest : JvmTest() {
     @Test
+    fun `ordinary Cyrillic search is escaped without changing advanced searches`() {
+        assertThat(SearchRequest("Привет a+b").withCaseInsensitiveCyrillic().query, equalTo("\"re:Привет\" \"re:a\\+b\""))
+        assertThat(SearchRequest("deck:Русский привет").withCaseInsensitiveCyrillic().query, equalTo("deck:Русский привет"))
+        assertThat(SearchRequest("привет OR мир").withCaseInsensitiveCyrillic().query, equalTo("привет OR мир"))
+    }
+
+    @Test
     fun `search string generation - empty`() {
         val entry = SearchRequest(query = "")
         assertThat(entry.toValidSearchString(), equalTo("deck:*"))

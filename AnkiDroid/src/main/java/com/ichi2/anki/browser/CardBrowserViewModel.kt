@@ -1527,7 +1527,13 @@ class CardBrowserViewModel(
                 launchCatchingIO(
                     errorMessageHandler = { error -> flowOfSearchState.emit(SearchState.Error(error)) },
                 ) {
-                    val searchString = withCol { searchRequestFlow.value.toSearchString().getOrThrow() }
+                    val request = searchRequestFlow.value
+                    val searchString =
+                        withCol {
+                            (if (Prefs.devUsingCardBrowserSearchView) request else request.withCaseInsensitiveCyrillic())
+                                .toSearchString()
+                                .getOrThrow()
+                        }
                     flowOfSearchState.emit(SearchState.Searching)
                     val sortOrder = SortType.buildSortOrder()
                     Timber.d("performing search: '%s'; order: %s", searchString, sortOrder)
