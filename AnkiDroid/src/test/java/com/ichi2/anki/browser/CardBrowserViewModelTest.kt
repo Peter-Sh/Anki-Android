@@ -122,6 +122,34 @@ import kotlin.test.assertTrue
 
 class CardBrowserViewModelTest : JvmCardBrowserViewModelTestBase() {
     @Test
+    fun `ordinary Cyrillic search matches word beginnings in questions and answers`() =
+        runViewModelTest {
+            val matching =
+                listOf(
+                    addBasicNote("Приветствие", "greeting"),
+                    addBasicNote("greeting", "Он сказал: «ПРИВЕТ!»"),
+                    addBasicNote("reception", "приём"),
+                    addBasicNote("greeting", "слово-привет"),
+                )
+            addBasicNote("Каприз", "whim")
+            addBasicNote("unfriendly", "неприветливый")
+            addBasicNote("Latin prefix", "xпри")
+            addBasicNote("numeric prefix", "1при")
+
+            setQuery("при").join()
+            searchJob?.join()
+
+            assertEquals(matching.map { it.firstCard().id }.toSet(), cards.map { it.cardOrNoteId }.toSet())
+
+            val bothTerms = addBasicNote("Доброе", "УТРО")
+            addBasicNote("недобрый", "утро")
+            addBasicNote("Доброе", "внутренний")
+            setQuery("доб ут").join()
+            searchJob?.join()
+            assertEquals(setOf(bothTerms.firstCard().id), cards.map { it.cardOrNoteId }.toSet())
+        }
+
+    @Test
     fun `ordinary search matches Cyrillic answer regardless of case`() =
         runViewModelTest {
             addBasicNote("front", "Привет")

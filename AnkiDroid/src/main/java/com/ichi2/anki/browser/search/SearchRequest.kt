@@ -18,7 +18,7 @@ data class SearchRequest(
     val query: String,
     val filters: SearchFilters = SearchFilters.EMPTY,
 ) {
-    /** Use Unicode-aware matching for ordinary Cyrillic text without rewriting Anki search syntax. */
+    /** Use Unicode-aware word-prefix matching for ordinary Cyrillic terms without rewriting Anki search syntax. */
     fun withCaseInsensitiveCyrillic(): SearchRequest {
         if (!query.any { it in '\u0400'..'\u052f' }) return this
         if (query.any { it in ":*?_\"()\\" } ||
@@ -37,7 +37,8 @@ data class SearchRequest(
                             append(character)
                         }
                     }
-                "\"re:$escaped\""
+                val wordStart = if (term.any { it in '\u0400'..'\u052f' }) "\\b" else ""
+                "\"re:$wordStart$escaped\""
             }
         return copy(query = rewritten)
     }

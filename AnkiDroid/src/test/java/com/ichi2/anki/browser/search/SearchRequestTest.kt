@@ -21,7 +21,9 @@ import kotlin.test.assertFailsWith
 class SearchRequestTest : JvmTest() {
     @Test
     fun `ordinary Cyrillic search is escaped without changing advanced searches`() {
-        assertThat(SearchRequest("Привет a+b").withCaseInsensitiveCyrillic().query, equalTo("\"re:Привет\" \"re:a\\+b\""))
+        assertThat(SearchRequest("Привет a+b").withCaseInsensitiveCyrillic().query, equalTo("\"re:\\bПривет\" \"re:a\\+b\""))
+        assertThat(SearchRequest("при мир").withCaseInsensitiveCyrillic().query, equalTo("\"re:\\bпри\" \"re:\\bмир\""))
+        assertThat(SearchRequest("hello").withCaseInsensitiveCyrillic().query, equalTo("hello"))
         assertThat(SearchRequest("deck:Русский привет").withCaseInsensitiveCyrillic().query, equalTo("deck:Русский привет"))
         assertThat(SearchRequest("привет OR мир").withCaseInsensitiveCyrillic().query, equalTo("привет OR мир"))
     }
