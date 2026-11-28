@@ -1,3 +1,14 @@
+# About this fork
+
+This is a personal fork of [AnkiDroid](https://github.com/ankidroid/Anki-Android), created for a friend to make finding cards and browsing decks more comfortable.
+
+Changes include:
+
+- Search cards across all decks directly from the decks screen, with results updating as you type.
+- Search both questions and answers, with case-insensitive Cyrillic matching from the beginning of words.
+- Move deck filtering into the overflow menu.
+- Improve table spacing and headings, add subtle alternating card-row backgrounds, and add separators between decks.
+
 <p align="center">
 <img alt="" src="docs/graphics/logos/banner_readme.png"/>
 </p>
