@@ -2,12 +2,17 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/deck_picker_search_cards"
+        android:icon="@drawable/ic_search_white"
+        android:title="@string/card_browser_search_all_decks"
+        app:showAsAction="always"/>
+    <item
         android:id="@+id/deck_picker_action_filter"
         android:icon="@drawable/ic_search_white"
         android:title="@string/search_decks"
         android:visible="false"
         app:actionViewClass="com.ichi2.ui.AccessibleSearchView"
-        app:showAsAction="always|collapseActionView"/>
+        app:showAsAction="never|collapseActionView"/>
     <item
         android:id="@+id/action_sync"
         android:icon="@drawable/ic_sync"

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+import android.widget.EditText
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -25,6 +26,7 @@ import com.ichi2.anki.browser.search.StandardSearchFragment
 import com.ichi2.anki.browser.search.requireChildFragment
 import com.ichi2.anki.common.crashreporting.CrashReportService
 import com.ichi2.anki.common.crashreporting.CrashReporter
+import com.ichi2.anki.common.destinations.BrowserDestination
 import com.ichi2.anki.filtered.FilteredDeckOptionsFragment
 import com.ichi2.anki.getVisibleRows
 import com.ichi2.anki.libanki.DeckNameId
@@ -50,6 +52,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowDialog
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -58,6 +61,58 @@ import kotlin.test.assertTrue
 /** Test of [CardBrowserFragment] */
 @RunWith(AndroidJUnit4::class)
 class CardBrowserFragmentTest : RobolectricTest() {
+    @Test
+    fun `default search updates results as text changes`() {
+        addBasicNote("one", "Привет")
+        addBasicNote("two", "other")
+        ActivityScenario.launch<CardBrowser>(Intent(targetContext, CardBrowser::class.java)).use { scenario ->
+            lateinit var browser: CardBrowser
+            scenario.onActivity { browser = it }
+            advanceRobolectricLooperUntil { browser.viewModel.cards.size == 2 }
+            scenario.onActivity {
+                browser.cardBrowserFragment.searchItem?.expandActionView()
+                val search = assertNotNull(browser.cardBrowserFragment.legacySearchView)
+                search.requestFocus()
+                search.setQuery("привет", false)
+                search.findViewById<EditText>(androidx.appcompat.R.id.search_src_text).setSelection(3)
+            }
+            advanceRobolectricLooperUntil { browser.viewModel.cards.size == 1 }
+            scenario.onActivity {
+                val input =
+                    assertNotNull(
+                        browser.cardBrowserFragment.legacySearchView,
+                    ).findViewById<EditText>(androidx.appcompat.R.id.search_src_text)
+                assertTrue(input.hasFocus(), "Live search must keep the input focused")
+                assertEquals(3, input.selectionStart)
+                assertEquals("привет", input.text.toString())
+            }
+            scenario.onActivity { assertNotNull(browser.cardBrowserFragment.legacySearchView).setQuery("", false) }
+            advanceRobolectricLooperUntil { browser.viewModel.cards.size == 2 }
+            scenario.onActivity {
+                assertTrue(
+                    assertNotNull(browser.cardBrowserFragment.legacySearchView).hasFocus(),
+                    "Clearing search must keep the input focused",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `search all cards opens and focuses the search field`() {
+        Prefs.devUsingCardBrowserSearchView = false
+        val intent = BrowserDestination.SearchAllCards.toIntent(targetContext)
+        ActivityScenario.launch<CardBrowser>(intent).use { scenario ->
+            lateinit var browser: CardBrowser
+            scenario.onActivity { browser = it }
+            advanceRobolectricLooperUntil { browser.cardBrowserFragment.legacySearchView?.hasFocus() == true }
+            scenario.onActivity { browser ->
+                val search = assertNotNull(browser.cardBrowserFragment.legacySearchView)
+                assertFalse(search.isIconified)
+                assertTrue(search.hasFocus())
+            }
+        }
+    }
+
     @Test
     fun `search results completed while stopped are displayed on restart - Issue 17759`() =
         runTest {

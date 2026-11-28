@@ -20,6 +20,7 @@ import android.view.SubMenu
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
@@ -108,6 +109,7 @@ import com.ichi2.anki.common.destinations.NoteEditorDestination
 import com.ichi2.anki.common.destinations.navigate
 import com.ichi2.anki.common.utils.ext.ifNotZero
 import com.ichi2.anki.common.utils.ext.savedFilters
+import com.ichi2.anki.compat.showSoftInput
 import com.ichi2.anki.dialogs.BrowserOptionsDialog
 import com.ichi2.anki.dialogs.ChangeNoteTypeDialog
 import com.ichi2.anki.dialogs.DeckSelectionDialog
@@ -167,6 +169,7 @@ import com.ichi2.utils.increaseHorizontalPaddingOfOverflowMenuIcons
 import com.ichi2.utils.moveCursorToEnd
 import com.ichi2.utils.replaceText
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -282,6 +285,19 @@ class CardBrowserFragment :
     var mySearchesItem: MenuItem? = null
     var searchItem: MenuItem? = null
     var legacySearchView: CardBrowserSearchView? = null
+    private var liveSearchJob: Job? = null
+    private var restoringSearchText = false
+    private var focusSearchOnMenu = false
+
+    private fun restoreLegacySearchText(text: String) {
+        restoringSearchText = true
+        try {
+            legacySearchView?.setQuery(text, false)
+        } finally {
+            restoringSearchText = false
+        }
+    }
+
     private var saveSearchItem: MenuItem? = null
     private var legacyToolbar: Toolbar? = null
     private var legacyToolbarNavigationIcon: Drawable? = null
@@ -672,6 +688,9 @@ class CardBrowserFragment :
                     menu.findItem(R.id.action_find_replace)?.title = TR.sentenceCase.findAndReplace
 
                     if (!useSearchView) {
+                        val previousInput = legacySearchView?.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)
+                        val selectionStart = previousInput?.selectionStart
+                        val selectionEnd = previousInput?.selectionEnd
                         searchItem = menu.findItem(R.id.action_search)
                         searchItem!!.setOnActionExpandListener(
                             object : MenuItem.OnActionExpandListener {
@@ -681,6 +700,8 @@ class CardBrowserFragment :
                                 }
 
                                 override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
+                                    liveSearchJob?.cancel()
+                                    focusSearchOnMenu = false
                                     if (item.actionView == searchView) {
                                         if (isKeyboardVisible(searchView)) {
                                             Timber.d("keyboard is visible, hiding it")
@@ -690,7 +711,7 @@ class CardBrowserFragment :
                                     }
                                     vm.setSearchQueryExpanded(false)
                                     // SearchView doesn't support empty queries so we always reset the search when collapsing
-                                    legacySearchView!!.setQuery("", false)
+                                    restoreLegacySearchText("")
                                     vm.setQuery("")
                                     return true
                                 }
@@ -704,14 +725,25 @@ class CardBrowserFragment :
                                     object :
                                         androidx.appcompat.widget.SearchView.OnQueryTextListener {
                                         override fun onQueryTextChange(newText: String): Boolean {
-                                            if (this@apply.ignoreValueChange) {
+                                            if (this@apply.ignoreValueChange || restoringSearchText) {
                                                 return true
                                             }
+                                            // Results recreate the menu; keep an active editor focused.
+                                            focusSearchOnMenu = this@apply.hasFocus()
                                             vm.updateQueryText(newText)
+                                            liveSearchJob?.cancel()
+                                            vm.searchJob?.cancel()
+                                            liveSearchJob =
+                                                viewLifecycleOwner.lifecycleScope.launch {
+                                                    delay(300)
+                                                    vm.setQuery(newText).join()
+                                                }
                                             return true
                                         }
 
                                         override fun onQueryTextSubmit(query: String): Boolean {
+                                            liveSearchJob?.cancel()
+                                            focusSearchOnMenu = false
                                             vm.setQuery(query, feedbackMode = BrowserSearchFeedbackMode.SEARCH_RESULTS)
                                             legacySearchView!!.clearFocus()
                                             return true
@@ -721,15 +753,38 @@ class CardBrowserFragment :
                             }
                         // Fixes #6500 - keep the search consistent if coming back from note editor
                         // Fixes #9010 - consistent search after drawer change calls invalidateOptionsMenu
-                        if (!vm.tempSearchQuery.isNullOrEmpty() || vm.searchTerms.isNotEmpty()) {
+                        if (vm.flowOfSearchQueryExpanded.value || !vm.tempSearchQuery.isNullOrEmpty() || vm.searchTerms.isNotEmpty()) {
                             searchItem!!.expandActionView() // This calls legacySearchView.setOnSearchClickListener
                             val toUse =
                                 if (!vm.tempSearchQuery.isNullOrEmpty()) vm.tempSearchQuery else vm.searchTerms
-                            legacySearchView!!.setQuery(toUse!!, false)
+                            restoreLegacySearchText(toUse!!)
                         }
                         legacySearchView!!.setOnSearchClickListener {
                             // Provide SearchView with the previous search terms
-                            legacySearchView!!.setQuery(vm.searchTerms, false)
+                            restoreLegacySearchText(vm.searchTerms)
+                        }
+                        val browserIntent = (activity as? CardBrowser)?.intent
+                        if (browserIntent?.getBooleanExtra(CardBrowserViewModel.EXTRA_OPEN_SEARCH, false) == true) {
+                            browserIntent.removeExtra(CardBrowserViewModel.EXTRA_OPEN_SEARCH)
+                            vm.setSearchQueryExpanded(true)
+                            focusSearchOnMenu = true
+                        }
+                        if (focusSearchOnMenu) {
+                            requireView().post {
+                                if (isAdded && focusSearchOnMenu) {
+                                    searchItem?.expandActionView()
+                                    legacySearchView?.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)?.let { input ->
+                                        input.requestFocus()
+                                        if (selectionStart != null && selectionEnd != null && selectionStart >= 0 && selectionEnd >= 0) {
+                                            input.setSelection(
+                                                selectionStart.coerceAtMost(input.length()),
+                                                selectionEnd.coerceAtMost(input.length()),
+                                            )
+                                        }
+                                        input.showSoftInput()
+                                    }
+                                }
+                            }
                         }
                     }
 

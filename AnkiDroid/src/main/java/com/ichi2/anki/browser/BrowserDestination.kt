@@ -11,6 +11,12 @@ import com.ichi2.anki.common.destinations.BrowserDestination
 fun BrowserDestination.toIntent(context: Context): Intent =
     when (this) {
         is BrowserDestination.Open -> Intent(context, CardBrowser::class.java)
+        is BrowserDestination.SearchAllCards ->
+            Intent(context, CardBrowser::class.java).apply {
+                putExtra(CardBrowserViewModel.EXTRA_SEARCH_QUERY, "")
+                putExtra(CardBrowserViewModel.EXTRA_ALL_DECKS, true)
+                putExtra(CardBrowserViewModel.EXTRA_OPEN_SEARCH, true)
+            }
         is BrowserDestination.ToDeck ->
             Intent(context, CardBrowser::class.java).apply {
                 putExtra(CardBrowserViewModel.EXTRA_DECK_ID, deckId)

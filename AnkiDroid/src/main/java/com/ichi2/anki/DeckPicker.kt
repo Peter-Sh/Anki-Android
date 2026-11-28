@@ -106,6 +106,7 @@ import com.ichi2.anki.common.android.animationDisabled
 import com.ichi2.anki.common.android.appContext
 import com.ichi2.anki.common.annotations.NeedsTest
 import com.ichi2.anki.common.crashreporting.CrashReportService
+import com.ichi2.anki.common.destinations.BrowserDestination
 import com.ichi2.anki.common.destinations.ChangelogDestination
 import com.ichi2.anki.common.destinations.DeferredNavigation
 import com.ichi2.anki.common.destinations.PreferencesDestination
@@ -1460,7 +1461,7 @@ open class DeckPicker :
 
     private fun updateSearchVisibilityFromState(menu: Menu) {
         viewModel.optionsMenuState?.run {
-            menu.findItem(R.id.deck_picker_action_filter)?.isVisible = searchIcon
+            menu.findItem(R.id.deck_picker_action_filter)?.isVisible = true
         }
     }
 
@@ -1516,6 +1517,10 @@ open class DeckPicker :
             return true
         }
         when (item.itemId) {
+            R.id.deck_picker_search_cards -> {
+                navigate(BrowserDestination.SearchAllCards)
+                return true
+            }
             R.id.action_undo -> {
                 Timber.i("DeckPicker:: Undo button pressed")
                 undo()

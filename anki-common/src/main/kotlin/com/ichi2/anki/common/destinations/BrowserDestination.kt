@@ -10,6 +10,9 @@ sealed class BrowserDestination : Destination() {
     /** Opens the Card Browser on the selected deck. */
     data object Open : BrowserDestination()
 
+    /** Opens all decks with the search field focused. */
+    data object SearchAllCards : BrowserDestination()
+
     /** Opens the Card Browser scoped to [deckId]. */
     data class ToDeck(
         val deckId: DeckId,

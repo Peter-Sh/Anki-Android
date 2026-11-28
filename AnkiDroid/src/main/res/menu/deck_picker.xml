@@ -6,12 +6,17 @@
     xmlns:ankidroid="http://schemas.android.com/apk/res-auto"
     >
     <item
+        android:id="@+id/deck_picker_search_cards"
+        android:icon="@drawable/ic_search_white"
+        android:title="@string/card_browser_search_all_decks"
+        ankidroid:showAsAction="always"/>
+    <item
         android:id="@+id/deck_picker_action_filter"
         android:icon="@drawable/ic_search_white"
         android:title="@string/search_decks"
         android:visible="false"
         ankidroid:actionViewClass="com.ichi2.ui.AccessibleSearchView"
-        ankidroid:showAsAction="always|collapseActionView"/>
+        ankidroid:showAsAction="never|collapseActionView"/>
     <item
         android:id="@+id/action_sync"
         android:icon="@drawable/ic_sync"

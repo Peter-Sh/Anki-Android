@@ -1705,6 +1705,8 @@ class CardBrowserViewModel(
         /** Intent extra (`Boolean`) for whether [EXTRA_SEARCH_QUERY] should search all decks. */
         const val EXTRA_ALL_DECKS = "all_decks"
 
+        const val EXTRA_OPEN_SEARCH = "open_search"
+
         /** Prevents one-shot extras from being re-applied after process death. */
         private const val STATE_LAUNCH_INTENT_CONSUMED = "launchIntentConsumed"
 

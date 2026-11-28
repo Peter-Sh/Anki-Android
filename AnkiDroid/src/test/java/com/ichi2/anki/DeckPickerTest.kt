@@ -50,6 +50,7 @@ import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.DeckPickerFloatingActionMenu.CloseAnimation
 import com.ichi2.anki.browser.CardBrowserFragment
+import com.ichi2.anki.browser.CardBrowserViewModel
 import com.ichi2.anki.browser.CardBrowserViewModel.RowSelection
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.common.time.TimeManager
@@ -803,6 +804,23 @@ class DeckPickerTest : RobolectricTest() {
     // Menu invalidation can replace the action view, so resolve it on each access.
     private val DeckPicker.searchView: AccessibleSearchView
         get() = menu().findItem(R.id.deck_picker_action_filter).actionView as AccessibleSearchView
+
+    @Test
+    fun `toolbar search opens the browser across all decks`() {
+        addBasicNote()
+        deckPicker {
+            advanceRobolectricLooperUntil { menu().findItem(R.id.deck_picker_search_cards) != null }
+            val searchItem = menu().findItem(R.id.deck_picker_search_cards)
+            assertTrue(menu().findItem(R.id.deck_picker_action_filter).isVisible)
+            shadowOf(this).clearNextStartedActivities()
+            assertTrue(onOptionsItemSelected(searchItem))
+            val intent = assertNotNull(shadowOf(this).nextStartedActivity)
+            assertEquals(CardBrowser::class.java.name, intent.component?.className)
+            assertEquals("", intent.getStringExtra(CardBrowserViewModel.EXTRA_SEARCH_QUERY))
+            assertTrue(intent.getBooleanExtra(CardBrowserViewModel.EXTRA_ALL_DECKS, false))
+            assertTrue(intent.getBooleanExtra(CardBrowserViewModel.EXTRA_OPEN_SEARCH, false))
+        }
+    }
 
     @Test
     fun `dragging next to the tablet divider resizes the panes`() {

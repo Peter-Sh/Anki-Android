@@ -488,15 +488,13 @@ open class CardBrowser :
                 Initializing -> { }
                 Searching -> {
                     if ("" != viewModel.searchTerms && searchView != null) {
-                        searchView!!.setQuery(viewModel.searchTerms, false)
+                        if (searchView!!.query.toString() != viewModel.searchTerms) {
+                            searchView!!.setQuery(viewModel.searchTerms, false)
+                        }
                         searchItem!!.expandActionView()
                     }
                 }
-                is SearchState.Completed -> {
-                    // HACK: required now we use MenuProvider for searches
-                    // this causes a very brief flicker, as we call `setQuery` to restore the menu state
-                    searchView?.post { searchView?.clearFocus() }
-                }
+                is SearchState.Completed -> { }
                 is SearchState.Error -> { }
             }
         }
